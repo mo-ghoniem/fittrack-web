@@ -1,21 +1,16 @@
 import { cn } from '@/lib/utils';
 
-// FitLink dark-surface table: subtle borders and a hover that echoes the
-// electric lime accent without overpowering the row content.
+// Dense, hairline table. Column heads are mono labels; numbers align (tabular).
 export function Table({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-surface-border">
-      <table className={cn('w-full text-sm bg-surface-800', className)}>{children}</table>
+    <div className="w-full overflow-x-auto rounded-lg border border-surface-border">
+      <table className={cn('w-full text-[13px] bg-surface-800 tabular-nums', className)}>{children}</table>
     </div>
   );
 }
 
 export function Thead({ children }: { children: React.ReactNode }) {
-  return (
-    <thead className="bg-surface-900/60 border-b border-surface-border">
-      {children}
-    </thead>
-  );
+  return <thead className="bg-surface-900 border-b border-surface-border">{children}</thead>;
 }
 
 export function Tbody({ children }: { children: React.ReactNode }) {
@@ -23,21 +18,12 @@ export function Tbody({ children }: { children: React.ReactNode }) {
 }
 
 export function Th({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <th
-      className={cn(
-        'px-4 py-3 text-left text-xs font-semibold text-ink-subtle uppercase tracking-wide',
-        className,
-      )}
-    >
-      {children}
-    </th>
-  );
+  return <th className={cn('label px-4 py-2.5 text-left font-medium', className)}>{children}</th>;
 }
 
 export function Td({ children, className, colSpan }: { children: React.ReactNode; className?: string; colSpan?: number }) {
   return (
-    <td colSpan={colSpan} className={cn('px-4 py-3 text-ink align-middle', className)}>
+    <td colSpan={colSpan} className={cn('px-4 py-2.5 text-ink align-middle', className)}>
       {children}
     </td>
   );
@@ -54,11 +40,7 @@ export function Tr({
 }) {
   return (
     <tr
-      className={cn(
-        'transition-colors',
-        onClick && 'cursor-pointer hover:bg-primary-400/5',
-        className,
-      )}
+      className={cn('transition-colors', onClick && 'cursor-pointer hover:bg-surface-700', className)}
       onClick={onClick}
     >
       {children}

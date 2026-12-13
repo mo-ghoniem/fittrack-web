@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { Zap, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 export function RegisterContent() {
     const router = useRouter();
@@ -75,147 +75,109 @@ export function RegisterContent() {
         }
     };
 
-    const personaOptions: { value: 'athlete' | 'coach'; emoji: string; title: string; desc: string }[] = [
-        { value: 'athlete', emoji: '💪', title: 'Athlete', desc: 'Log workouts & track PRs' },
-        { value: 'coach', emoji: '📋', title: 'Coach', desc: 'Manage athletes & programs' },
+    const personaOptions: { value: 'athlete' | 'coach'; title: string; desc: string }[] = [
+        { value: 'athlete', title: 'Athlete', desc: 'See your program, log results, leave notes' },
+        { value: 'coach', title: 'Coach', desc: 'Program athletes, review what they logged' },
     ];
 
     const inputCls = cn(
-        'w-full px-4 py-3 rounded-xl text-sm transition-all',
-        'text-ink placeholder:text-ink-subtle',
-        'focus:outline-none focus:ring-2 focus:ring-primary-400/50',
+        'w-full h-10 px-3 rounded-md text-sm bg-surface-800 text-ink placeholder:text-ink-dim',
+        'border border-surface-border-strong transition-colors',
+        'hover:border-ink-dim focus:outline-none focus:border-primary-400 focus:ring-1 focus:ring-primary-400',
     );
-    const inputStyle = { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' };
 
     return (
-        <div className="min-h-screen bg-surface-base text-ink flex items-center justify-center p-6 relative overflow-hidden">
-            <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-                <div
-                    className="absolute -top-40 -right-40 w-[500px] h-[500px] rounded-full opacity-25"
-                    style={{ background: 'radial-gradient(circle, rgba(189,255,46,0.15) 0%, transparent 70%)' }}
-                />
-                <div
-                    className="absolute -bottom-40 -left-20 w-[400px] h-[400px] rounded-full opacity-15"
-                    style={{ background: 'radial-gradient(circle, rgba(34,211,238,0.15) 0%, transparent 70%)' }}
-                />
-                <div className="absolute inset-0 dot-grid opacity-30" />
-            </div>
-
-            <div className="w-full max-w-md relative animate-fade-in">
-                <div className="flex items-center justify-center gap-3 mb-8">
-                    <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center bg-lime-gradient"
-                        style={{ boxShadow: '0 0 24px -4px rgba(189,255,46,0.7)' }}
-                    >
-                        <Zap size={20} style={{ color: '#0a0b0e' }} strokeWidth={2.5} />
-                    </div>
-                    <span className="text-xl font-extrabold tracking-tight">FitTrack</span>
+        <div className="min-h-screen bg-surface-base text-ink flex items-center justify-center px-6 py-12">
+            <div className="w-full max-w-[380px] animate-fade-in">
+                <div className="flex items-center gap-2.5 mb-10">
+                    <span aria-hidden className="block w-2.5 h-2.5 rounded-[2px] bg-primary-400" />
+                    <span className="text-[15px] font-semibold tracking-tight">FitTrack</span>
                 </div>
 
-                <div
-                    className="rounded-3xl p-8"
-                    style={{
-                        background: 'rgba(16,17,20,0.9)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                        boxShadow: '0 32px 80px -20px rgba(0,0,0,0.9), 0 0 0 1px rgba(189,255,46,0.06)',
-                        backdropFilter: 'blur(20px)',
-                    }}
-                >
-                    <h1 className="text-2xl font-extrabold text-ink tracking-tight mb-1">Create account</h1>
-                    <p className="text-ink-muted text-sm mb-7">Join FitTrack and start crushing your goals</p>
+                <h1 className="text-2xl font-semibold tracking-tight">Create account</h1>
+                <p className="text-sm text-ink-subtle mt-1 mb-8">Choose the role that matches how you will use FitTrack.</p>
 
-                    {error && (
-                        <div className="bg-red-500/10 border border-red-500/25 text-red-300 text-sm rounded-xl px-4 py-3 mb-5">
-                            {error}
-                        </div>
-                    )}
+                {error && (
+                    <div role="alert" className="mb-5 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-[13px] text-red-300">
+                        {error}
+                    </div>
+                )}
 
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-3 mb-2">
+                <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+                    <fieldset>
+                        <legend className="label mb-1.5">I am a</legend>
+                        <div role="radiogroup" className="grid grid-cols-2 gap-2">
                             {personaOptions.map((opt) => (
                                 <button
                                     key={opt.value}
                                     type="button"
+                                    role="radio"
+                                    aria-checked={persona === opt.value}
                                     onClick={() => setPersona(opt.value)}
                                     className={cn(
-                                        'relative flex flex-col items-center gap-1 py-4 px-3 rounded-2xl text-sm font-semibold transition-all duration-200',
+                                        'text-left rounded-md border px-3 py-2.5 transition-colors active:translate-y-px',
                                         persona === opt.value
-                                            ? 'text-surface-900'
-                                            : 'text-ink-muted hover:text-ink',
+                                            ? 'border-primary-400 bg-primary-400/10'
+                                            : 'border-surface-border-strong bg-surface-800 hover:border-ink-dim',
                                     )}
-                                    style={persona === opt.value ? {
-                                        background: 'linear-gradient(135deg, #d8ff5c 0%, #bdff2e 100%)',
-                                        boxShadow: '0 0 20px -4px rgba(189,255,46,0.5)',
-                                    } : {
-                                        background: 'rgba(255,255,255,0.03)',
-                                        border: '1px solid rgba(255,255,255,0.08)',
-                                    }}
                                 >
-                                    {persona === opt.value && (
-                                        <CheckCircle2 size={14} className="absolute top-2 right-2 opacity-70" strokeWidth={2.5} />
-                                    )}
-                                    <span className="text-2xl">{opt.emoji}</span>
-                                    <span>{opt.title}</span>
-                                    <span className={cn('text-[10px] font-normal', persona === opt.value ? 'text-surface-900/70' : 'text-ink-subtle')}>
-                                        {opt.desc}
-                                    </span>
+                                    <span className="block text-[13px] font-medium text-ink">{opt.title}</span>
+                                    <span className="block text-xs text-ink-subtle mt-0.5 leading-snug">{opt.desc}</span>
                                 </button>
                             ))}
                         </div>
+                    </fieldset>
 
+                    <div>
+                        <label htmlFor="name" className="block label mb-1.5">Full name</label>
+                        <input id="name" type="text" value={name} onChange={(e) => setName(e.target.value)} className={inputCls} autoComplete="name" required />
+                    </div>
+
+                    <div>
+                        <label htmlFor="email" className="block label mb-1.5">Email</label>
+                        <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@gym.com" className={inputCls} autoComplete="email" required />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider mb-2">Full name</label>
-                            <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="John Doe" className={inputCls} style={inputStyle} autoComplete="name" required />
+                            <label htmlFor="password" className="block label mb-1.5">Password</label>
+                            <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="8+ characters" className={inputCls} autoComplete="new-password" required />
                         </div>
-
                         <div>
-                            <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider mb-2">Email</label>
-                            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className={inputCls} style={inputStyle} autoComplete="email" required />
+                            <label htmlFor="confirm" className="block label mb-1.5">Confirm</label>
+                            <input id="confirm" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={inputCls} autoComplete="new-password" required />
                         </div>
+                    </div>
 
-                        <div className="grid grid-cols-2 gap-3">
-                            <div>
-                                <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider mb-2">Password</label>
-                                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Min. 8 chars" className={inputCls} style={inputStyle} autoComplete="new-password" required />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider mb-2">Confirm</label>
-                                <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="••••••••" className={inputCls} style={inputStyle} autoComplete="new-password" required />
-                            </div>
-                        </div>
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className={cn(
+                            'btn-lime w-full h-10 rounded-full text-sm mt-2',
+                            'flex items-center justify-center gap-2',
+                            loading && 'opacity-70 cursor-not-allowed',
+                        )}
+                    >
+                        {loading ? (
+                            <>
+                                <span className="w-3.5 h-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+                                Creating account
+                            </>
+                        ) : (
+                            <>
+                                Create account
+                                <ArrowRight size={15} strokeWidth={2.2} />
+                            </>
+                        )}
+                    </button>
+                </form>
 
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className={cn(
-                                'btn-lime w-full py-3.5 px-4 rounded-2xl font-bold text-sm',
-                                'flex items-center justify-center gap-2',
-                                'transition-all duration-200 mt-2',
-                                'focus:outline-none focus:ring-2 focus:ring-primary-400/60 focus:ring-offset-2 focus:ring-offset-surface-base',
-                                loading && 'opacity-70 cursor-not-allowed',
-                            )}
-                        >
-                            {loading ? (
-                                <>
-                                    <div className="w-4 h-4 rounded-full border-2 border-black/30 border-t-black animate-spin" />
-                                    Creating account…
-                                </>
-                            ) : (
-                                <>
-                                    Create account
-                                    <ArrowRight size={16} strokeWidth={2.5} />
-                                </>
-                            )}
-                        </button>
-                    </form>
-
-                    <p className="text-center text-sm text-ink-muted mt-6">
-                        Already have an account?{' '}
-                        <Link href="/login" className="text-primary-300 font-semibold hover:text-primary-200 transition-colors">
-                            Sign in
-                        </Link>
-                    </p>
-                </div>
+                <p className="text-[13px] text-ink-subtle mt-6">
+                    Already registered?{' '}
+                    <Link href="/login" className="text-ink underline underline-offset-4 decoration-surface-500 hover:decoration-primary-400 transition-colors">
+                        Sign in
+                    </Link>
+                </p>
             </div>
         </div>
     );

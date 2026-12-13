@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Activity, TrendingUp, Users, Dumbbell, ChevronRight, Zap, Trophy, Clock } from 'lucide-react';
+import { Activity, TrendingUp, Users, ChevronRight, Trophy, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { Header } from '@/components/layout/Header';
 import { StatCard } from '@/components/ui/StatCard';
@@ -9,18 +9,16 @@ import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { workoutsApi, assignedWorkoutsApi, statsApi } from '@/lib/api';
-import { formatRelative } from '@/lib/utils';
+import { formatRelative, cn } from '@/lib/utils';
 import { useUserRole } from '@/hooks/useUserRole';
 
 function ActivityRow({ name, workout, time }: { name: string; workout: string; time: string }) {
   return (
-    <div className="flex items-center gap-3 py-3 group">
-      <Avatar name={name} size={34} />
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-ink truncate">{name}</p>
-        <p className="text-xs text-ink-muted truncate">{workout}</p>
-      </div>
-      <span className="text-xs text-ink-subtle shrink-0">{time}</span>
+    <div className="flex items-center gap-3 px-4 py-2.5">
+      <Avatar name={name} size={26} />
+      <p className="text-[13px] font-medium text-ink truncate w-40 shrink-0">{name}</p>
+      <p className="text-[13px] text-ink-muted truncate flex-1">{workout}</p>
+      <span className="font-mono text-[11px] text-ink-subtle shrink-0 tabular-nums">{time}</span>
     </div>
   );
 }
@@ -38,74 +36,65 @@ function TodayWorkoutCard() {
   const total     = workouts.length;
 
   if (isLoading) {
-    return <div className="rounded-2xl h-28 shimmer" />;
+    return <div className="rounded-lg h-28 shimmer" />;
   }
 
   const allDone = total > 0 && completed.length === total;
 
   return (
-    <div
-      className="rounded-2xl p-5 relative overflow-hidden"
-      style={{
-        background: 'linear-gradient(135deg, rgba(189,255,46,0.13) 0%, rgba(34,211,238,0.05) 100%)',
-        border: '1px solid rgba(189,255,46,0.22)',
-        boxShadow: '0 0 40px -10px rgba(189,255,46,0.3)',
-      }}
-    >
-      {/* Ambient corner glow */}
-      <div aria-hidden className="absolute top-0 right-0 w-32 h-32 rounded-full opacity-20" style={{ background: 'radial-gradient(circle, rgba(189,255,46,0.4) 0%, transparent 70%)', transform: 'translate(30%, -30%)' }} />
-
-      <div className="flex items-start justify-between gap-3 relative">
-        <div className="flex-1 min-w-0">
-          <p className="text-[10px] font-bold text-primary-400 uppercase tracking-widest mb-1.5">
-            Today&apos;s Workout
+    <section className="rounded-lg border border-surface-border bg-surface-800">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-surface-border">
+        <p className="label">Today</p>
+        {total > 0 && (
+          <p className="font-mono text-[11px] text-ink-subtle tabular-nums">
+            {completed.length}/{total} done
           </p>
+        )}
+      </div>
+
+      <div className="p-4 flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
           {total === 0 ? (
             <>
-              <p className="font-bold text-ink text-base">Rest day 🛌</p>
-              <p className="text-xs text-ink-muted mt-0.5">No workouts scheduled today. Recover well!</p>
+              <p className="text-lg font-semibold tracking-tight text-ink">Rest day</p>
+              <p className="text-[13px] text-ink-muted mt-0.5">Nothing is scheduled for today.</p>
             </>
           ) : (
             <>
-              <p className="font-bold text-ink text-base">
-                {allDone
-                  ? `All done! ${total} workout${total !== 1 ? 's' : ''} completed ✅`
-                  : `${pending.length} workout${pending.length !== 1 ? 's' : ''} remaining`}
+              <p className="text-lg font-semibold tracking-tight text-ink">
+                {allDone ? `All ${total} workout${total !== 1 ? 's' : ''} logged` : `${pending.length} to do`}
               </p>
-              <div className="flex flex-wrap gap-1.5 mt-2">
-                {workouts.slice(0, 3).map((w: any) => (
-                  <span
-                    key={w.id}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                      w.status === 'completed'
-                        ? 'bg-emerald-500/20 text-emerald-300'
-                        : 'bg-black/20 text-primary-300'
-                    }`}
-                  >
-                    <Dumbbell size={9} />
-                    {w.title}
-                  </span>
+              <ul className="mt-3 divide-y divide-surface-border border-y border-surface-border">
+                {workouts.slice(0, 4).map((w: any) => (
+                  <li key={w.id} className="flex items-center gap-3 py-2 text-[13px]">
+                    <span
+                      aria-hidden
+                      className={cn('w-1.5 h-1.5 rounded-full shrink-0', w.status === 'completed' ? 'bg-emerald-400' : 'bg-primary-400')}
+                    />
+                    <span className={cn('truncate flex-1', w.status === 'completed' ? 'text-ink-subtle' : 'text-ink')}>{w.title}</span>
+                    <span className="label">{w.status === 'completed' ? 'Logged' : 'Pending'}</span>
+                  </li>
                 ))}
-                {total > 3 && <span className="text-[11px] text-ink-muted self-center">+{total - 3} more</span>}
-              </div>
+              </ul>
+              {total > 4 && <p className="text-xs text-ink-subtle mt-2">+{total - 4} more</p>}
             </>
           )}
         </div>
         <Link
           href="/dashboard/workouts"
-          className="btn-lime shrink-0 inline-flex items-center gap-1 text-xs font-bold px-4 py-2.5 rounded-xl"
+          className="btn-lime shrink-0 inline-flex items-center gap-1 text-[13px] h-8 px-3 rounded-md"
         >
-          {total === 0 ? 'Plan' : allDone ? 'Review' : 'Start'}
-          <ChevronRight size={13} strokeWidth={2.5} />
+          {total === 0 ? 'Open plan' : allDone ? 'Review' : 'Start'}
+          <ChevronRight size={14} strokeWidth={2.2} />
         </Link>
       </div>
 
       {total > 0 && (
-        <div className="mt-4">
-          <ProgressBar value={completed.length} max={total} variant="lime" size="sm" showPercent />
+        <div className="px-4 pb-4">
+          <ProgressBar value={completed.length} max={total} variant="lime" size="sm" />
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -125,164 +114,105 @@ export default function DashboardPage() {
 
   const recentWorkouts = feed?.data ?? [];
 
-  const coachActions = [
-    { label: 'My Athletes', href: '/dashboard/athletes', icon: '🏃', desc: 'Manage your roster' },
-    { label: 'All Workouts', href: '/dashboard/workouts', icon: '📋', desc: 'View all programs' },
-    { label: 'Exercise Library', href: '/dashboard/exercises', icon: '🏋️', desc: 'Browse exercises' },
-    { label: 'Analytics', href: '/dashboard/analytics', icon: '📊', desc: 'Performance data' },
+  const coachLinks = [
+    { label: 'Planner', href: '/dashboard/planner', desc: 'Schedule workouts by day' },
+    { label: 'Templates', href: '/dashboard/templates', desc: 'Reusable multi-day programs' },
+    { label: 'Results Board', href: '/dashboard/results', desc: 'What athletes logged today' },
+    { label: 'My Athletes', href: '/dashboard/athletes', desc: 'Roster and invitations' },
   ];
-
-  const athleteActions = [
-    { label: 'My Workouts', href: '/dashboard/workouts', icon: '📋', desc: 'See your schedule' },
-    { label: 'Analytics', href: '/dashboard/analytics', icon: '📊', desc: 'Track your progress' },
+  const athleteLinks = [
+    { label: 'My Workouts', href: '/dashboard/workouts', desc: 'Your schedule by day' },
+    { label: 'Analytics', href: '/dashboard/analytics', desc: 'Volume, PRs and trends' },
   ];
-
-  const quickActions = isCoach ? coachActions : athleteActions;
+  const links = isCoach ? coachLinks : athleteLinks;
 
   return (
     <div className="flex flex-col min-h-full">
-      <Header
-        title="Overview"
-        subtitle={isCoach ? 'Coach Dashboard' : 'Athlete Dashboard'}
-      />
+      <Header title="Overview" subtitle={isCoach ? 'Coach' : 'Athlete'} />
 
-      <main className="flex-1 p-6 overflow-y-auto space-y-6">
-        {/* Today's workout hero — athletes only */}
-        {!isCoach && <TodayWorkoutCard />}
+      <main className="flex-1 p-6 overflow-y-auto">
+        <div className="max-w-6xl mx-auto grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
+          {/* Main column */}
+          <div className="space-y-6 min-w-0">
+            {!isCoach && <TodayWorkoutCard />}
 
-        {/* Stat cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-          <StatCard
-            label="Workouts This Month"
-            value={stats ? String(stats.workoutCount ?? 0) : '—'}
-            icon={Activity}
-            color="lime"
-          />
-          <StatCard
-            label="Active Streak"
-            value={stats ? `${stats.streak ?? 0} days` : '—'}
-            icon={TrendingUp}
-            color="orange"
-          />
-          {isCoach ? (
-            <StatCard
-              label="My Athletes"
-              value="—"
-              icon={Users}
-              color="cyan"
-            />
-          ) : (
-            <StatCard
-              label="Total PRs"
-              value={stats ? String(stats.personalRecords?.length ?? 0) : '—'}
-              icon={Trophy}
-              color="violet"
-            />
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-          {/* Recent activity */}
-          <div
-            className="xl:col-span-2 rounded-2xl overflow-hidden"
-            style={{
-              background: '#101114',
-              border: '1px solid rgba(255,255,255,0.06)',
-              boxShadow: '0 10px 30px -18px rgba(0,0,0,0.8)',
-            }}
-          >
-            <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-              <div>
-                <h2 className="font-bold text-ink">Recent Activity</h2>
-                <p className="text-xs text-ink-muted mt-0.5">Latest workout completions</p>
-              </div>
-              <Link
-                href="/dashboard/workouts"
-                className="text-xs font-semibold text-primary-400 hover:text-primary-300 transition-colors flex items-center gap-1"
-              >
-                View all <ChevronRight size={13} />
-              </Link>
-            </div>
-            <div className="px-5 divide-y divide-surface-border/60">
-              {(recentWorkouts as any[]).length === 0 ? (
-                <EmptyState
-                  icon={Clock}
-                  title="No recent activity"
-                  description="Workouts completed by you and your athletes will appear here."
-                />
+            {/* Figures: one strip, hairline-divided */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-px rounded-lg overflow-hidden border border-surface-border bg-surface-border">
+              <StatCard
+                className="rounded-none border-0"
+                label="Workouts · 30d"
+                value={stats ? String(stats.workoutCount ?? 0) : '—'}
+                icon={Activity}
+              />
+              <StatCard
+                className="rounded-none border-0"
+                label="Streak"
+                value={stats ? `${stats.streak ?? 0}d` : '—'}
+                icon={TrendingUp}
+              />
+              {isCoach ? (
+                <StatCard className="rounded-none border-0" label="Athletes" value="—" icon={Users} />
               ) : (
-                (recentWorkouts as any[]).map((w: any) => (
-                  <ActivityRow
-                    key={w.id}
-                    name={w.user?.name ?? 'Unknown'}
-                    workout={w.name}
-                    time={formatRelative(w.completed_at ?? w.started_at)}
-                  />
-                ))
+                <StatCard
+                  className="rounded-none border-0"
+                  label="Personal records"
+                  value={stats ? String(stats.personalRecords?.length ?? 0) : '—'}
+                  icon={Trophy}
+                />
               )}
             </div>
-          </div>
 
-          {/* Quick actions + promo */}
-          <div className="space-y-4">
-            <div
-              className="rounded-2xl p-5"
-              style={{
-                background: '#101114',
-                border: '1px solid rgba(255,255,255,0.06)',
-                boxShadow: '0 10px 30px -18px rgba(0,0,0,0.8)',
-              }}
-            >
-              <h2 className="font-bold text-ink mb-4">Quick Actions</h2>
-              <div className="space-y-1">
-                {quickActions.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-ink hover:bg-surface-700 transition-all duration-150 group"
-                  >
-                    <span
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0 transition-transform group-hover:scale-110"
-                      style={{ background: 'rgba(255,255,255,0.06)' }}
-                    >
-                      {item.icon}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-medium text-ink text-sm">{item.label}</p>
-                      <p className="text-[11px] text-ink-muted">{item.desc}</p>
-                    </div>
-                    <ChevronRight size={14} className="ml-auto text-ink-subtle opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {isCoach && (
-              <div
-                className="rounded-2xl p-5 relative overflow-hidden"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(189,255,46,0.14) 0%, rgba(34,211,238,0.06) 100%)',
-                  border: '1px solid rgba(189,255,46,0.25)',
-                  boxShadow: '0 0 28px -8px rgba(189,255,46,0.35)',
-                }}
-              >
-                <div aria-hidden className="absolute top-0 right-0 w-20 h-20 rounded-full opacity-30" style={{ background: 'radial-gradient(circle, rgba(189,255,46,0.5) 0%, transparent 70%)', transform: 'translate(30%,-30%)' }} />
-                <div className="flex items-center gap-2 mb-2">
-                  <Zap size={14} className="text-primary-400" />
-                  <p className="font-bold text-sm text-ink">Manage Athletes</p>
-                </div>
-                <p className="text-ink-muted text-xs mb-3 leading-relaxed">
-                  Add athletes, assign programs and track their progress from one place.
-                </p>
+            {/* Recent activity */}
+            <section className="rounded-lg border border-surface-border bg-surface-800 overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-2.5 border-b border-surface-border">
+                <p className="label">Recent activity</p>
                 <Link
-                  href="/dashboard/athletes"
-                  className="btn-lime inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-xl"
+                  href="/dashboard/workouts"
+                  className="text-xs text-ink-muted hover:text-ink transition-colors flex items-center gap-0.5"
                 >
-                  Go to Athletes <ChevronRight size={12} strokeWidth={2.5} />
+                  All workouts <ChevronRight size={12} />
                 </Link>
               </div>
-            )}
+              <div className="divide-y divide-surface-border">
+                {(recentWorkouts as any[]).length === 0 ? (
+                  <EmptyState
+                    icon={Clock}
+                    title="No activity yet"
+                    description="Completed workouts from you and your athletes show up here."
+                  />
+                ) : (
+                  (recentWorkouts as any[]).map((w: any) => (
+                    <ActivityRow
+                      key={w.id}
+                      name={w.user?.name ?? 'Unknown'}
+                      workout={w.name}
+                      time={formatRelative(w.completed_at ?? w.started_at)}
+                    />
+                  ))
+                )}
+              </div>
+            </section>
           </div>
+
+          {/* Side column: plain index of where to go */}
+          <aside className="min-w-0">
+            <p className="label mb-2 px-1">Go to</p>
+            <nav className="rounded-lg border border-surface-border bg-surface-800 divide-y divide-surface-border overflow-hidden">
+              {links.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="group flex items-center gap-3 px-3.5 py-2.5 hover:bg-surface-700 active:bg-surface-600 transition-colors"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-medium text-ink">{item.label}</p>
+                    <p className="text-xs text-ink-subtle truncate">{item.desc}</p>
+                  </div>
+                  <ChevronRight size={14} className="text-ink-dim group-hover:text-ink-muted group-hover:translate-x-0.5 transition-all" />
+                </Link>
+              ))}
+            </nav>
+          </aside>
         </div>
       </main>
     </div>

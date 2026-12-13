@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { Zap, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 export function LoginContent() {
   const router = useRouter();
@@ -64,177 +64,141 @@ export function LoginContent() {
   if (checking) {
     return (
       <div className="min-h-screen bg-surface-base flex items-center justify-center">
-        <div
-          className="w-10 h-10 rounded-full animate-spin"
-          style={{ border: '2px solid rgba(189,255,46,0.2)', borderTopColor: '#bdff2e' }}
-        />
+        <div className="w-5 h-5 rounded-full animate-spin border-2 border-surface-500 border-t-primary-400" />
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-surface-base text-ink flex relative overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div
-          className="absolute -top-40 -left-40 w-[600px] h-[600px] rounded-full opacity-30"
-          style={{ background: 'radial-gradient(circle, rgba(189,255,46,0.15) 0%, transparent 70%)' }}
-        />
-        <div
-          className="absolute -bottom-40 -right-20 w-[500px] h-[500px] rounded-full opacity-20"
-          style={{ background: 'radial-gradient(circle, rgba(34,211,238,0.15) 0%, transparent 70%)' }}
-        />
-        <div className="absolute inset-0 dot-grid opacity-40" />
-      </div>
+  const inputCls = cn(
+    'w-full h-10 px-3 rounded-md text-sm bg-surface-800 text-ink placeholder:text-ink-dim',
+    'border border-surface-border-strong transition-colors',
+    'hover:border-ink-dim focus:outline-none focus:border-primary-400 focus:ring-1 focus:ring-primary-400',
+  );
 
-      <div className="hidden lg:flex w-[480px] shrink-0 flex-col justify-between p-12 relative">
-        <div>
-          <div className="flex items-center gap-3 mb-16">
-            <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center bg-lime-gradient"
-              style={{ boxShadow: '0 0 24px -4px rgba(189,255,46,0.7)' }}
-            >
-              <Zap size={20} style={{ color: '#0a0b0e' }} strokeWidth={2.5} />
+  return (
+    <div className="min-h-screen bg-surface-base text-ink grid lg:grid-cols-[minmax(0,1fr)_minmax(420px,520px)]">
+      {/* Left — what the product does, shown rather than sold */}
+      <section className="hidden lg:flex flex-col justify-between border-r border-surface-border p-12 xl:p-16">
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden className="block w-2.5 h-2.5 rounded-[2px] bg-primary-400" />
+          <span className="text-[15px] font-semibold tracking-tight">FitTrack</span>
+        </div>
+
+        <div className="max-w-xl">
+          <h2 className="text-[40px] leading-[1.08] font-semibold tracking-tight">
+            Write the week.<br />Read the results.
+          </h2>
+          <p className="mt-4 text-[15px] text-ink-muted leading-relaxed max-w-md">
+            Coaches program each athlete by day. Athletes log what they actually did and leave a note.
+            You review it before the next session.
+          </p>
+
+          <div className="mt-10 rounded-lg border border-surface-border bg-surface-900">
+            <div className="flex items-center justify-between px-4 py-2.5 border-b border-surface-border">
+              <span className="label">Sample week</span>
+              <span className="label">Athlete view</span>
             </div>
-            <span className="text-xl font-extrabold tracking-tight">FitTrack</span>
+            {[
+              { day: 'Mon', title: 'Back Squat', detail: '5×3 @ 80%', state: 'Logged' },
+              { day: 'Tue', title: 'Conditioning', detail: 'AMRAP 12 min', state: 'Logged' },
+              { day: 'Wed', title: 'Rest', detail: '', state: '' },
+              { day: 'Thu', title: 'Strict Press', detail: '4×6 @ 70%', state: 'Today' },
+              { day: 'Fri', title: 'Clean & Jerk', detail: 'EMOM 10 · 2 reps', state: '' },
+            ].map((r) => (
+              <div key={r.day} className="grid grid-cols-[44px_1fr_auto] items-baseline gap-3 px-4 py-2.5 border-b border-surface-border last:border-b-0">
+                <span className="label">{r.day}</span>
+                <p className={cn('text-[13px]', r.title === 'Rest' ? 'text-ink-subtle' : 'text-ink')}>
+                  {r.title}
+                  {r.detail && <span className="ml-2 font-mono text-xs text-ink-subtle tabular-nums">{r.detail}</span>}
+                </p>
+                <span className={cn('font-mono text-[11px]', r.state === 'Today' ? 'text-primary-400' : 'text-ink-subtle')}>
+                  {r.state}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <p className="text-xs text-ink-subtle">Built for coaches who program in advance and athletes who log honestly.</p>
+      </section>
+
+      {/* Right — the form */}
+      <section className="flex items-center justify-center px-6 py-12">
+        <div className="w-full max-w-[340px] animate-fade-in">
+          <div className="flex lg:hidden items-center gap-2.5 mb-10">
+            <span aria-hidden className="block w-2.5 h-2.5 rounded-[2px] bg-primary-400" />
+            <span className="text-[15px] font-semibold tracking-tight">FitTrack</span>
           </div>
 
-          <h2 className="text-4xl font-extrabold leading-tight mb-4 tracking-tight">
-            Train smarter.<br />
-            <span
-              style={{
-                background: 'linear-gradient(135deg, #d8ff5c, #22d3ee)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-              }}
+          <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
+          <p className="text-sm text-ink-subtle mt-1 mb-8">Enter your email and password.</p>
+
+          {error && (
+            <div role="alert" className="mb-5 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-[13px] text-red-300">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <div>
+              <label htmlFor="email" className="block label mb-1.5">Email</label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@gym.com"
+                className={inputCls}
+                autoComplete="email"
+                required
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password" className="block label mb-1.5">Password</label>
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={inputCls}
+                autoComplete="current-password"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className={cn(
+                'btn-lime w-full h-10 rounded-full text-sm',
+                'flex items-center justify-center gap-2',
+                'focus-visible:outline-2 focus-visible:outline-offset-2',
+                submitting && 'opacity-70 cursor-not-allowed',
+              )}
             >
-              Track better.
-            </span>
-          </h2>
-          <p className="text-ink-muted text-base leading-relaxed max-w-xs">
-            The all-in-one platform for CrossFit coaches and athletes to manage workouts, track progress, and celebrate PRs.
+              {submitting ? (
+                <>
+                  <span className="w-3.5 h-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+                  Signing in
+                </>
+              ) : (
+                <>
+                  Sign in
+                  <ArrowRight size={15} strokeWidth={2.2} />
+                </>
+              )}
+            </button>
+          </form>
+
+          <p className="text-[13px] text-ink-subtle mt-6">
+            No account yet?{' '}
+            <Link href="/register" className="text-ink underline underline-offset-4 decoration-surface-500 hover:decoration-primary-400 transition-colors">
+              Create one
+            </Link>
           </p>
         </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          {[
-            { value: '10K+', label: 'Workouts tracked' },
-            { value: '500+', label: 'Active coaches' },
-            { value: '98%', label: 'Athlete satisfaction' },
-            { value: '∞', label: 'PRs broken' },
-          ].map((s) => (
-            <div
-              key={s.label}
-              className="rounded-2xl p-4"
-              style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
-            >
-              <p className="text-2xl font-extrabold text-primary-400">{s.value}</p>
-              <p className="text-xs text-ink-muted mt-0.5">{s.label}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex-1 flex items-center justify-center p-6 relative">
-        <div className="w-full max-w-md animate-fade-in">
-          <div className="flex lg:hidden items-center justify-center gap-3 mb-10">
-            <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center bg-lime-gradient"
-              style={{ boxShadow: '0 0 24px -4px rgba(189,255,46,0.7)' }}
-            >
-              <Zap size={20} style={{ color: '#0a0b0e' }} strokeWidth={2.5} />
-            </div>
-            <span className="text-xl font-extrabold tracking-tight">FitTrack</span>
-          </div>
-
-          <div
-            className="rounded-3xl p-8"
-            style={{
-              background: 'rgba(16,17,20,0.9)',
-              border: '1px solid rgba(255,255,255,0.08)',
-              boxShadow: '0 32px 80px -20px rgba(0,0,0,0.9), 0 0 0 1px rgba(189,255,46,0.06)',
-              backdropFilter: 'blur(20px)',
-            }}
-          >
-            <h1 className="text-2xl font-extrabold text-ink tracking-tight mb-1">Welcome back</h1>
-            <p className="text-ink-muted text-sm mb-7">Sign in to your FitTrack account</p>
-
-            {error && (
-              <div className="bg-red-500/10 border border-red-500/25 text-red-300 text-sm rounded-xl px-4 py-3 mb-5">
-                {error}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider mb-2">Email</label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className={cn(
-                    'w-full px-4 py-3 rounded-xl text-sm transition-all',
-                    'text-ink placeholder:text-ink-subtle',
-                    'focus:outline-none focus:ring-2 focus:ring-primary-400/50',
-                  )}
-                  style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
-                  autoComplete="email"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider mb-2">Password</label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className={cn(
-                    'w-full px-4 py-3 rounded-xl text-sm transition-all',
-                    'text-ink placeholder:text-ink-subtle',
-                    'focus:outline-none focus:ring-2 focus:ring-primary-400/50',
-                  )}
-                  style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
-                  autoComplete="current-password"
-                  required
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className={cn(
-                  'btn-lime w-full py-3.5 px-4 rounded-2xl font-bold text-sm',
-                  'flex items-center justify-center gap-2',
-                  'transition-all duration-200',
-                  'focus:outline-none focus:ring-2 focus:ring-primary-400/60 focus:ring-offset-2 focus:ring-offset-surface-base',
-                  submitting && 'opacity-70 cursor-not-allowed',
-                )}
-              >
-                {submitting ? (
-                  <>
-                    <div className="w-4 h-4 rounded-full border-2 border-black/30 border-t-black animate-spin" />
-                    Signing in…
-                  </>
-                ) : (
-                  <>
-                    Sign in
-                    <ArrowRight size={16} strokeWidth={2.5} />
-                  </>
-                )}
-              </button>
-            </form>
-
-            <p className="text-center text-sm text-ink-muted mt-6">
-              Don&apos;t have an account?{' '}
-              <Link href="/register" className="text-primary-300 font-semibold hover:text-primary-200 transition-colors">
-                Create one free
-              </Link>
-            </p>
-          </div>
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

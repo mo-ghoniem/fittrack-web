@@ -3,31 +3,37 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   FitTrack — FitLink design system (dark)
-   Premium dark aesthetic, electric lime accents, subtle glowing surfaces.
+   FitTrack — dark, high-density.
+   Depth comes from 1px hairlines and tonal steps, never from glows or blur.
+   One accent (--accent) for primary actions, selection and "today".
    ========================================================================== */
 
 @layer base {
   :root {
-    --background: 7 8 10;
-    --foreground: 250 250 250;
+    --surface-base: #000000;
+    --surface-900: #0a0a0a;
+    --surface-800: #141414;
+    --surface-700: #1c1c1e;
+    --surface-600: #242426;
+    --surface-500: #323235;
+    --surface-border: #1f1f21;
+    --surface-border-strong: #2e2e32;
 
-    --surface-base: #07080a;
-    --surface-900: #0a0b0e;
-    --surface-800: #101114;
-    --surface-700: #17181c;
-    --surface-600: #1f2126;
-    --surface-500: #2a2c33;
-    --surface-border: #1c1e23;
-    --surface-border-strong: #2a2d34;
+    --ink: #ffffff;
+    --ink-muted: #a3a3aa;
+    --ink-subtle: #72727a;
+    --ink-dim: #47474d;
 
-    --ink: #fafafa;
-    --ink-muted: #9ca0a8;
-    --ink-subtle: #6b6f78;
+    --accent: #ff4d5a;
+    --accent-strong: #ff6b75;
+    --accent-soft: rgba(255, 77, 90, 0.10);
+    --accent-line: rgba(255, 77, 90, 0.40);
+    --on-accent: #ffffff;
+  }
 
-    --lime: #bdff2e;
-    --lime-strong: #d8ff5c;
-    --cyan: #22d3ee;
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
   }
 
   html,
@@ -37,30 +43,56 @@
   }
 
   body {
-    background-image:
-      radial-gradient(circle at 15% -10%, rgba(189, 255, 46, 0.06) 0%, transparent 45%),
-      radial-gradient(circle at 110% 110%, rgba(34, 211, 238, 0.05) 0%, transparent 45%);
-    background-attachment: fixed;
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: 'cv11', 'ss01';
+    line-height: 1.55;
     @apply antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    letter-spacing: -0.02em;
+    line-height: 1.2;
   }
 
   * {
     border-color: var(--surface-border);
   }
 
-  /* Force dark form controls to match theme */
+  /* Numbers line up in columns everywhere they appear in data. */
+  table, .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* One focus treatment for everything keyboard-reachable. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: none;
+  }
+
   input,
   textarea,
   select {
     color-scheme: dark;
   }
+  input[type='checkbox'] {
+    accent-color: var(--accent);
+  }
+
+  ::selection {
+    background: rgba(255, 77, 90, 0.35);
+    color: #fff;
+  }
 }
 
 /* --------------------------------------------------------------------------
-   Global tailwind-class remapping.
-   The app has 20+ screens using slate/white utilities. Rather than touching
-   every file we remap these tokens to the FitLink dark palette, so new
-   pages automatically inherit the theme.
+   Utilities. Legacy class names (btn-lime, card-glow, …) are kept so existing
+   screens keep working — they are flat and quiet now.
    -------------------------------------------------------------------------- */
 
 @layer utilities {
@@ -72,76 +104,52 @@
     display: none;
   }
 
-  /* FitLink utility: neon lime pill button (hero CTA) */
+  /* Small mono label — column heads, weekdays, metadata. */
+  .label {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 10.5px;
+    line-height: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-subtle);
+  }
+
+  /* Primary action: solid accent, dark text, crisp press. */
   .btn-lime {
-    background-image: linear-gradient(135deg, #d8ff5c 0%, #bdff2e 45%, #a3e60b 100%);
-    color: #0a0b0e;
-    box-shadow: 0 0 0 1px rgba(189, 255, 46, 0.4), 0 0 28px -6px rgba(189, 255, 46, 0.55);
+    border-radius: 9999px;
+    background-color: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+    transition: background-color 120ms, transform 80ms;
   }
-  .btn-lime:hover {
-    filter: brightness(1.05);
-    box-shadow: 0 0 0 1px rgba(189, 255, 46, 0.55), 0 0 32px -4px rgba(189, 255, 46, 0.7);
-  }
+  .btn-lime:hover { background-color: var(--accent-strong); }
+  .btn-lime:active { transform: translateY(1px); }
 
-  /* FitLink utility: a dark card with a subtle lime edge glow */
-  .card-glow {
-    background-color: var(--surface-800);
-    border: 1px solid var(--surface-border);
-    box-shadow:
-      0 0 0 1px rgba(189, 255, 46, 0.06),
-      0 0 24px -12px rgba(189, 255, 46, 0.25),
-      0 10px 30px -18px rgba(0, 0, 0, 0.8);
-  }
-
-  .card-glow-strong {
-    background-color: var(--surface-800);
-    border: 1px solid rgba(189, 255, 46, 0.18);
-    box-shadow:
-      0 0 0 1px rgba(189, 255, 46, 0.12),
-      0 0 40px -10px rgba(189, 255, 46, 0.35),
-      0 10px 40px -20px rgba(0, 0, 0, 0.9);
-  }
-
-  /* Elevated surface — slightly lighter bg, stronger shadow */
-  .card-elevated {
-    background-color: var(--surface-700);
-    border: 1px solid rgba(255,255,255,0.06);
-    box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 20px 60px -20px rgba(0,0,0,0.9);
-  }
-
-  /* Secondary / ghost button */
+  /* Secondary: hairline control. */
   .btn-secondary {
-    background-color: var(--surface-700);
+    background-color: var(--surface-800);
     border: 1px solid var(--surface-border-strong);
     color: var(--ink);
+    transition: background-color 120ms, border-color 120ms, transform 80ms;
   }
-  .btn-secondary:hover {
-    background-color: var(--surface-600);
-    border-color: rgba(189,255,46,0.25);
+  .btn-secondary:hover { background-color: var(--surface-700); border-color: var(--ink-dim); }
+  .btn-secondary:active { transform: translateY(1px); }
+
+  /* Panels. */
+  .card-glow,
+  .card-glow-strong {
+    background-color: var(--surface-800);
+    border: 1px solid var(--surface-border);
+  }
+  .card-glow-strong { border-color: var(--surface-border-strong); }
+  .card-elevated {
+    background-color: var(--surface-700);
+    border: 1px solid var(--surface-border-strong);
   }
 
-  /* Subtle gradient border via pseudo-element */
-  .border-gradient-lime {
-    border: 1px solid transparent;
-    background-clip: padding-box;
-    position: relative;
-  }
-  .border-gradient-lime::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    background: linear-gradient(135deg, rgba(189,255,46,0.35), rgba(34,211,238,0.15));
-    z-index: -1;
-  }
+  .border-gradient-lime { border: 1px solid var(--accent-line); }
+  .dot-grid { background-image: none; }
 
-  /* Dot grid background pattern */
-  .dot-grid {
-    background-image: radial-gradient(circle, rgba(189,255,46,0.12) 1px, transparent 1px);
-    background-size: 28px 28px;
-  }
-
-  /* Shimmer skeleton */
   .shimmer {
     background: linear-gradient(90deg, var(--surface-700) 25%, var(--surface-600) 50%, var(--surface-700) 75%);
     background-size: 400% 100%;
@@ -152,29 +160,24 @@
   .text-ink-muted { color: var(--ink-muted); }
   .text-ink-subtle { color: var(--ink-subtle); }
 
-  /* Animated underline for nav links */
-  .nav-underline {
-    position: relative;
-  }
+  .nav-underline { position: relative; }
   .nav-underline::after {
     content: '';
     position: absolute;
     bottom: -2px;
     left: 0;
     width: 0;
-    height: 2px;
-    background: linear-gradient(90deg, #bdff2e, #22d3ee);
-    border-radius: 1px;
-    transition: width 0.25s ease;
+    height: 1px;
+    background: var(--accent);
+    transition: width 0.2s ease;
   }
   .nav-underline:hover::after { width: 100%; }
 }
 
 /* --------------------------------------------------------------------------
-   Token remapping. Existing components use a light-theme vocabulary
-   (bg-white, bg-slate-50, text-slate-*, border-slate-*). Because the entire
-   admin dashboard is always dark now, we alias those tokens here so the
-   app inherits the theme without touching every screen.
+   Legacy vocabulary. Older screens still use light-theme utilities
+   (bg-white, text-slate-*, bg-primary-600 …). They are aliased to the dark
+   tokens here so every screen inherits the theme.
    -------------------------------------------------------------------------- */
 
 /* Backgrounds */
@@ -202,7 +205,7 @@
 .text-slate-400 { color: var(--ink-subtle) !important; }
 .text-slate-500 { color: var(--ink-muted) !important; }
 .text-slate-600 { color: var(--ink-muted) !important; }
-.text-slate-700 { color: #c6c9d1 !important; }
+.text-slate-700 { color: #c9c9ce !important; }
 .text-slate-800 { color: var(--ink) !important; }
 .text-slate-900 { color: var(--ink) !important; }
 
@@ -257,57 +260,33 @@
 .border-rose-100    { border-color: rgba(244, 63, 94, 0.28) !important; }
 .border-slate-100   { border-color: var(--surface-border) !important; }
 
-/* Scrollbars — match the dark theme */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-::-webkit-scrollbar-track {
-  background: var(--surface-base);
-}
+/* Scrollbars */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: var(--surface-600);
+  background: var(--surface-500);
   border-radius: 8px;
   border: 2px solid var(--surface-base);
 }
-::-webkit-scrollbar-thumb:hover {
-  background: var(--surface-500);
-}
-
-/* Selection */
-::selection {
-  background: rgba(189, 255, 46, 0.35);
-  color: #0a0b0e;
-}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-dim); }
 
 /* --------------------------------------------------------------------------
-   Primary button polish: existing `bg-primary-600 text-white` buttons get a
-   lime-gradient background + dark text + subtle glow, matching the Figma
-   "Start Workout" CTA.
+   Accent remaps for legacy `primary-*` utilities.
    -------------------------------------------------------------------------- */
 .bg-primary-600 {
-  background-image: linear-gradient(135deg, #d8ff5c 0%, #bdff2e 45%, #a3e60b 100%);
-  background-color: #bdff2e !important;
-  box-shadow: 0 0 0 1px rgba(189, 255, 46, 0.35), 0 0 20px -6px rgba(189, 255, 46, 0.5);
+  background-color: var(--accent) !important;
 }
 .bg-primary-600.text-white,
 .bg-primary-600 .text-white {
-  color: #0a0b0e !important;
+  color: var(--on-accent) !important;
 }
-.hover\:bg-primary-700:hover {
-  filter: brightness(1.05);
-  background-image: linear-gradient(135deg, #d8ff5c 0%, #bdff2e 45%, #a3e60b 100%);
-}
-.active\:bg-primary-800:active {
-  filter: brightness(0.95);
-}
+.hover\:bg-primary-700:hover { background-color: var(--accent-strong) !important; }
 
-/* Soft lime chips (bg-primary-100 + text-primary-700) */
-.bg-primary-50  { background-color: rgba(189, 255, 46, 0.08) !important; }
-.bg-primary-100 { background-color: rgba(189, 255, 46, 0.15) !important; }
-.text-primary-200 { color: #e6ff99 !important; }
-.text-primary-600 { color: #bdff2e !important; }
-.text-primary-700 { color: #bdff2e !important; }
-.border-primary-500, .border-primary-600 { border-color: #bdff2e !important; }
-.hover\:bg-primary-50:hover { background-color: rgba(189, 255, 46, 0.10) !important; }
-.hover\:text-primary-700:hover { color: #d8ff5c !important; }
+.bg-primary-50  { background-color: var(--accent-soft) !important; }
+.bg-primary-100 { background-color: rgba(255, 77, 90, 0.16) !important; }
+.text-primary-200 { color: #ffb3b9 !important; }
+.text-primary-600 { color: var(--accent) !important; }
+.text-primary-700 { color: var(--accent) !important; }
+.border-primary-500, .border-primary-600 { border-color: var(--accent) !important; }
+.hover\:bg-primary-50:hover { background-color: var(--accent-soft) !important; }
+.hover\:text-primary-700:hover { color: var(--accent-strong) !important; }

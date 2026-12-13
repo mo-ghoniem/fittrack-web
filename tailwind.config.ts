@@ -1,10 +1,13 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * FitTrack — FitLink design system
- * Premium dark aesthetic with electric lime accents.
- * The `primary` scale is a chartreuse/lime that all existing `primary-*`
- * utility classes automatically pick up.
+ * FitTrack design tokens.
+ *
+ * Direction: high-density pro tool, dark. Warm-neutral charcoal surfaces,
+ * 1px hairlines instead of shadows, and ONE accent (coral red) reserved
+ * for primary actions, selection and "today". Everything else is neutral.
+ *
+ * The `primary` scale is the accent. Swap it here and the whole app follows.
  */
 const config: Config = {
   content: [
@@ -13,89 +16,103 @@ const config: Config = {
     './lib/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   theme: {
+    // Tighter corners across the app: hairline UI reads sharper than pill UI.
+    borderRadius: {
+      none: '0',
+      sm: '6px',
+      DEFAULT: '8px',
+      md: '10px',
+      lg: '14px',
+      xl: '16px',
+      '2xl': '20px',
+      '3xl': '28px',
+      full: '9999px',
+    },
     extend: {
       colors: {
-        // Electric lime — used as the app's primary accent.
+        // Signal vermilion — the single accent.
         primary: {
-          50: '#f6ffdf',
-          100: '#ecffb5',
-          200: '#ddff83',
-          300: '#ccff4d',
-          400: '#bdff2e', // core lime — "Start Workout"
-          500: '#a3e60b',
-          600: '#82b800',
-          700: '#608500',
-          800: '#425a00',
-          900: '#283600',
+          50: '#fff0f1',
+          100: '#ffd9dc',
+          200: '#ffb3b9',
+          300: '#ff8a94',
+          400: '#ff4d5a', // core accent
+          500: '#f23645',
+          600: '#d02534',
+          700: '#a01a27',
+          800: '#6b121a',
+          900: '#3a0a0e',
         },
-        // Cyan/teal — secondary accent used for icon chips (dumbbell, etc.)
+        // Legacy alias: older screens use `accent-*` for a secondary hue.
+        // Mapped to a cool neutral so it never competes with the accent.
         accent: {
-          50: '#ecfeff',
-          100: '#cffafe',
-          200: '#a5f3fc',
-          300: '#67e8f9',
-          400: '#22d3ee', // core cyan — exercise icons
-          500: '#06b6d4',
-          600: '#0891b2',
-          700: '#0e7490',
-          800: '#155e75',
-          900: '#164e63',
+          50: '#f4f6f8',
+          100: '#e6eaee',
+          200: '#cfd6dd',
+          300: '#b4bec8',
+          400: '#98a4b1',
+          500: '#7d8996',
+          600: '#646f7b',
+          700: '#4d565f',
+          800: '#363c43',
+          900: '#23272b',
         },
-        // Surfaces — the dark layer system.
+        // Surfaces — warm charcoal, each step a quiet tonal shift.
         surface: {
-          base: '#07080a',   // page background
-          900: '#0a0b0e',    // app shell
-          800: '#101114',    // primary card
-          700: '#17181c',    // elevated card
-          600: '#1f2126',    // inputs / hover
-          500: '#2a2c33',    // strong surface
-          border: '#1c1e23', // subtle border
-          'border-strong': '#2a2d34',
+          base: '#000000',   // page
+          900: '#0a0a0a',    // shell / sidebar
+          800: '#141414',    // panels
+          700: '#1c1c1e',    // raised / hover
+          600: '#242426',    // inputs, pressed
+          500: '#323235',    // strong fill
+          border: '#1f1f21',          // hairline
+          'border-strong': '#2e2e32', // controls
         },
-        // Foreground / text
         ink: {
-          DEFAULT: '#fafafa',
-          muted: '#9ca0a8',
-          subtle: '#6b6f78',
-          dim: '#4a4d54',
+          DEFAULT: '#ffffff',
+          muted: '#a3a3aa',
+          subtle: '#72727a',
+          dim: '#47474d',
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
+      fontSize: {
+        // A deliberate small scale for dense UI.
+        '2xs': ['10.5px', { lineHeight: '14px', letterSpacing: '0.06em' }],
+      },
+      // Legacy shadow keys kept so existing classes don't break — all flat now.
       boxShadow: {
-        'glow-lime': '0 0 0 1px rgba(189, 255, 46, 0.25), 0 0 24px -4px rgba(189, 255, 46, 0.35)',
-        'glow-lime-sm': '0 0 0 1px rgba(189, 255, 46, 0.18), 0 0 12px -2px rgba(189, 255, 46, 0.25)',
-        'glow-lime-lg': '0 0 0 1px rgba(189, 255, 46, 0.35), 0 0 48px -6px rgba(189, 255, 46, 0.5)',
-        'glow-cyan': '0 0 0 1px rgba(34, 211, 238, 0.25), 0 0 24px -4px rgba(34, 211, 238, 0.3)',
-        'glow-cyan-sm': '0 0 0 1px rgba(34, 211, 238, 0.18), 0 0 12px -2px rgba(34, 211, 238, 0.2)',
-        'card-dark': '0 1px 0 rgba(255,255,255,0.02) inset, 0 10px 30px -18px rgba(0,0,0,0.8)',
-        'card-elevated': '0 1px 0 rgba(255,255,255,0.04) inset, 0 20px 60px -20px rgba(0,0,0,0.9)',
-        'inner-glow': 'inset 0 1px 0 rgba(255,255,255,0.04)',
+        'glow-lime': '0 0 0 1px rgba(255,77,90,0.35)',
+        'glow-lime-sm': '0 0 0 1px rgba(255,77,90,0.25)',
+        'glow-lime-lg': '0 0 0 1px rgba(255,77,90,0.45)',
+        'glow-cyan': '0 0 0 1px rgba(255,255,255,0.10)',
+        'glow-cyan-sm': '0 0 0 1px rgba(255,255,255,0.08)',
+        'card-dark': 'none',
+        'card-elevated': '0 8px 24px -12px rgba(0,0,0,0.6)',
+        'inner-glow': 'inset 0 1px 0 rgba(255,255,255,0.03)',
+        pop: '0 0 0 1px #2e2e32, 0 12px 32px -12px rgba(0,0,0,0.7)',
       },
+      // Legacy gradient keys kept, flattened to solid fills.
       backgroundImage: {
-        'lime-gradient':
-          'linear-gradient(135deg, #d8ff5c 0%, #bdff2e 45%, #a3e60b 100%)',
-        'lime-gradient-subtle':
-          'linear-gradient(135deg, rgba(189,255,46,0.15) 0%, rgba(189,255,46,0.05) 100%)',
-        'cyan-gradient':
-          'linear-gradient(135deg, #67e8f9 0%, #22d3ee 45%, #06b6d4 100%)',
-        'dark-radial':
-          'radial-gradient(circle at 20% 0%, rgba(189,255,46,0.08) 0%, transparent 40%), radial-gradient(circle at 100% 100%, rgba(34,211,238,0.06) 0%, transparent 45%)',
-        'hero-gradient':
-          'linear-gradient(135deg, rgba(189,255,46,0.12) 0%, rgba(34,211,238,0.06) 50%, transparent 100%)',
-        'card-gradient':
-          'linear-gradient(145deg, rgba(255,255,255,0.02) 0%, transparent 100%)',
+        'lime-gradient': 'linear-gradient(#ff4d5a, #ff4d5a)',
+        'lime-gradient-subtle': 'linear-gradient(rgba(255,77,90,0.10), rgba(255,77,90,0.10))',
+        'cyan-gradient': 'linear-gradient(#98a4b1, #98a4b1)',
+        'dark-radial': 'none',
+        'hero-gradient': 'none',
+        'card-gradient': 'none',
       },
       keyframes: {
-        'fade-in': { from: { opacity: '0', transform: 'translateY(8px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
-        'slide-in': { from: { opacity: '0', transform: 'translateX(-12px)' }, to: { opacity: '1', transform: 'translateX(0)' } },
-        'pulse-glow': { '0%, 100%': { boxShadow: '0 0 12px -2px rgba(189,255,46,0.3)' }, '50%': { boxShadow: '0 0 28px -2px rgba(189,255,46,0.6)' } },
+        'fade-in': { from: { opacity: '0', transform: 'translateY(4px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+        'slide-in': { from: { opacity: '0', transform: 'translateX(-6px)' }, to: { opacity: '1', transform: 'translateX(0)' } },
+        'pulse-glow': { '0%, 100%': { opacity: '1' }, '50%': { opacity: '0.55' } },
         shimmer: { from: { backgroundPosition: '200% 0' }, to: { backgroundPosition: '-200% 0' } },
       },
       animation: {
-        'fade-in': 'fade-in 0.3s ease-out',
-        'slide-in': 'slide-in 0.25s ease-out',
+        'fade-in': 'fade-in 0.18s ease-out',
+        'slide-in': 'slide-in 0.18s ease-out',
         'pulse-glow': 'pulse-glow 2s ease-in-out infinite',
         shimmer: 'shimmer 2.5s linear infinite',
       },

@@ -98,6 +98,20 @@ export const assignedWorkoutsApi = {
       .then((r) => r.data as { viewUrl: string }),
 };
 
+export const plannerApi = {
+  getRange: (athleteId: string, from: string, to: string) =>
+    apiClient
+      .get(`/assigned-workouts/athlete/${athleteId}`, { params: { from, to } })
+      .then((r) => r.data),
+  create: (dto: Record<string, unknown>) =>
+    apiClient.post('/assigned-workouts', dto).then((r) => r.data),
+  bulk: (items: Record<string, unknown>[]) =>
+    apiClient.post('/assigned-workouts/bulk', { items }).then((r) => r.data),
+  update: (id: string, dto: Record<string, unknown>) =>
+    apiClient.patch(`/assigned-workouts/${id}`, dto).then((r) => r.data),
+  remove: (id: string) => apiClient.delete(`/assigned-workouts/${id}`).then((r) => r.data),
+};
+
 export const coachingApi = {
   getMyAthletes: () => apiClient.get('/coaching/my-athletes').then((r) => r.data),
   addAthlete: (email: string) =>
@@ -132,6 +146,8 @@ export const templatesApi = {
   // Workout days inside template
   addWorkout: (templateId: string, dto: Record<string, unknown>) =>
     apiClient.post(`/templates/${templateId}/workouts`, dto).then((r) => r.data),
+  addWorkoutsBulk: (templateId: string, items: Record<string, unknown>[]) =>
+    apiClient.post(`/templates/${templateId}/workouts/bulk`, { items }).then((r) => r.data),
   updateWorkout: (templateId: string, workoutId: string, dto: Record<string, unknown>) =>
     apiClient.patch(`/templates/${templateId}/workouts/${workoutId}`, dto).then((r) => r.data),
   removeWorkout: (templateId: string, workoutId: string) =>

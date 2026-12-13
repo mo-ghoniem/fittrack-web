@@ -16,7 +16,7 @@ import {
   Menu,
   X,
   ClipboardCheck,
-  Zap,
+  CalendarDays,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/lib/supabase';
@@ -34,6 +34,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/dashboard/athletes', label: 'My Athletes', icon: UserCheck, coachOnly: true },
+  { href: '/dashboard/planner', label: 'Planner', icon: CalendarDays, coachOnly: true },
   { href: '/dashboard/templates', label: 'Templates', icon: ClipboardList, coachOnly: true },
   { href: '/dashboard/results', label: 'Results Board', icon: ClipboardCheck, coachOnly: true },
   { href: '/dashboard/users', label: 'All Users', icon: Users, adminOnly: true },
@@ -64,57 +65,50 @@ export function Sidebar() {
     router.push('/login');
   };
 
+  const roleLabel = isAdmin ? 'Admin' : isCoach ? 'Coach' : 'Athlete';
+
   return (
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="md:hidden fixed top-3 left-4 z-40 p-2 rounded-xl bg-surface-800 shadow-sm border border-surface-border text-ink-muted hover:text-ink hover:bg-surface-700 transition-colors"
+        aria-label="Open navigation"
+        className="md:hidden fixed top-2.5 left-3 z-40 grid place-items-center w-8 h-8 rounded-md bg-surface-800 border border-surface-border-strong text-ink-muted hover:text-ink hover:bg-surface-700 active:translate-y-px transition-colors"
       >
-        <Menu size={20} />
+        <Menu size={16} />
       </button>
 
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/80 z-50 md:hidden backdrop-blur-sm"
+          className="fixed inset-0 bg-black/70 z-50 md:hidden"
           onClick={() => setIsOpen(false)}
         />
       )}
 
-      <aside className={cn(
-        'fixed inset-y-0 left-0 z-50 w-60 flex flex-col transition-transform duration-300 md:relative md:translate-x-0 shrink-0 h-[100dvh]',
-        isOpen ? 'translate-x-0' : '-translate-x-full',
-      )}
-        style={{
-          background: 'linear-gradient(180deg, #0a0b0e 0%, #0d0e12 100%)',
-          borderRight: '1px solid rgba(255,255,255,0.05)',
-        }}
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 w-56 flex flex-col bg-surface-900 border-r border-surface-border',
+          'transition-transform duration-200 md:relative md:translate-x-0 shrink-0 h-[100dvh]',
+          isOpen ? 'translate-x-0' : '-translate-x-full',
+        )}
       >
-        {/* Logo */}
-        <div className="flex items-center justify-between px-5 py-5" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-          <div className="flex items-center gap-3">
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-base bg-lime-gradient shrink-0"
-              style={{ boxShadow: '0 0 20px -4px rgba(189,255,46,0.6)' }}
-            >
-              <Zap size={18} style={{ color: '#0a0b0e' }} strokeWidth={2.5} />
-            </div>
-            <div>
-              <p className="text-ink font-extrabold text-sm leading-tight tracking-tight">FitTrack</p>
-              <p className="text-ink-subtle text-[10px] font-medium tracking-wide uppercase">
-                {loading ? '—' : isAdmin ? 'Admin' : isCoach ? 'Coach' : 'Athlete'}
-              </p>
-            </div>
+        {/* Wordmark */}
+        <div className="h-14 px-4 flex items-center justify-between border-b border-surface-border">
+          <div className="flex items-center gap-2.5">
+            <span aria-hidden className="block w-2.5 h-2.5 rounded-[2px] bg-primary-400" />
+            <span className="text-[15px] font-semibold tracking-tight text-ink">FitTrack</span>
+            <span className="label">{loading ? '' : roleLabel}</span>
           </div>
           <button
-            className="md:hidden text-ink-subtle hover:text-ink transition-colors p-1 rounded-lg hover:bg-surface-700"
+            aria-label="Close navigation"
+            className="md:hidden text-ink-subtle hover:text-ink p-1 rounded-md hover:bg-surface-700 transition-colors"
             onClick={() => setIsOpen(false)}
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto scrollbar-hide">
+        <nav className="flex-1 px-2 py-3 space-y-px overflow-y-auto scrollbar-hide">
           {visibleItems.map(({ href, label, icon: Icon }) => {
             const active =
               href === '/dashboard'
@@ -125,57 +119,29 @@ export function Sidebar() {
                 key={href}
                 href={href}
                 onClick={() => setIsOpen(false)}
+                aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150',
+                  'relative flex items-center gap-2.5 h-8 px-2.5 rounded-md text-[13px] transition-colors',
                   active
-                    ? 'text-surface-900'
+                    ? 'bg-surface-700 text-ink font-medium'
                     : 'text-ink-muted hover:text-ink hover:bg-surface-800',
                 )}
-                style={active ? {
-                  background: 'linear-gradient(135deg, #d8ff5c 0%, #bdff2e 100%)',
-                  boxShadow: '0 0 20px -4px rgba(189,255,46,0.5), inset 0 1px 0 rgba(255,255,255,0.2)',
-                } : undefined}
               >
-                <span className={cn(
-                  'w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all',
-                  active
-                    ? 'bg-black/15'
-                    : 'bg-surface-700 group-hover:bg-surface-600',
-                )}>
-                  <Icon size={15} strokeWidth={active ? 2.2 : 1.8} />
-                </span>
+                {active && <span aria-hidden className="absolute -left-2 top-1.5 bottom-1.5 w-0.5 rounded-full bg-primary-400" />}
+                <Icon size={15} strokeWidth={1.7} />
                 {label}
               </Link>
             );
           })}
         </nav>
 
-        {/* Bottom */}
-        <div className="px-3 pb-5 space-y-1" style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '16px' }}>
-          {!loading && (
-            <div className="px-3 py-2 mb-1">
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider',
-                  isAdmin
-                    ? 'bg-red-500/15 text-red-300 ring-1 ring-red-500/30'
-                    : isCoach
-                    ? 'bg-primary-400/15 text-primary-300 ring-1 ring-primary-400/30'
-                    : 'bg-accent-400/15 text-accent-300 ring-1 ring-accent-400/30',
-                )}
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
-                {isAdmin ? 'Admin' : isCoach ? 'Coach' : 'Athlete'}
-              </span>
-            </div>
-          )}
+        {/* Account */}
+        <div className="p-2 border-t border-surface-border">
           <button
             onClick={handleSignOut}
-            className="flex items-center gap-3 px-3 py-2.5 w-full rounded-xl text-sm font-medium text-ink-subtle hover:text-red-300 hover:bg-red-500/10 transition-all duration-150"
+            className="flex items-center gap-2.5 h-8 px-2.5 w-full rounded-md text-[13px] text-ink-subtle hover:text-ink hover:bg-surface-800 transition-colors"
           >
-            <span className="w-7 h-7 rounded-lg bg-surface-700 flex items-center justify-center shrink-0">
-              <LogOut size={15} strokeWidth={1.8} />
-            </span>
+            <LogOut size={15} strokeWidth={1.7} />
             Sign out
           </button>
         </div>

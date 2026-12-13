@@ -53,90 +53,63 @@ export function Header({ title, subtitle }: HeaderProps) {
   };
 
   return (
-    <header
-      className="h-16 flex items-center justify-between pl-16 pr-4 sm:px-6 shrink-0 sticky top-0 z-30"
-      style={{
-        background: 'rgba(10,11,14,0.85)',
-        backdropFilter: 'blur(16px)',
-        borderBottom: '1px solid rgba(255,255,255,0.06)',
-      }}
-    >
+    <header className="h-14 flex items-center justify-between pl-14 pr-4 sm:px-6 shrink-0 sticky top-0 z-30 bg-surface-base border-b border-surface-border">
       {/* Title */}
-      <div className="animate-fade-in">
-        <h1 className="text-lg font-bold text-ink tracking-tight leading-tight">{title}</h1>
-        {subtitle && <p className="text-xs text-ink-subtle mt-0.5">{subtitle}</p>}
+      <div className="min-w-0 flex items-baseline gap-3">
+        <h1 className="text-[15px] font-semibold text-ink tracking-tight truncate">{title}</h1>
+        {subtitle && <p className="hidden md:block text-xs text-ink-subtle truncate">{subtitle}</p>}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1">
         <NotificationBell />
 
-        {/* Avatar + dropdown */}
+        {/* Account menu */}
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setDropdownOpen((o) => !o)}
-            className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-xl hover:bg-surface-700 transition-all duration-150"
+            aria-haspopup="menu"
+            aria-expanded={dropdownOpen}
+            className="flex items-center gap-2 h-8 pl-1 pr-2 rounded-md hover:bg-surface-700 active:translate-y-px transition-colors"
           >
-            <Avatar name={displayName} size={32} />
+            <Avatar name={displayName} size={24} />
             {!loading && (
-              <span className="hidden sm:block text-sm font-medium text-ink max-w-[120px] truncate">
+              <span className="hidden sm:block text-[13px] text-ink max-w-[120px] truncate">
                 {displayName}
               </span>
             )}
             <ChevronDown
-              size={13}
-              className={`text-ink-subtle hidden sm:block transition-transform duration-200 ${dropdownOpen ? 'rotate-180' : ''}`}
+              size={12}
+              className={`text-ink-subtle hidden sm:block transition-transform duration-150 ${dropdownOpen ? 'rotate-180' : ''}`}
             />
           </button>
 
           {dropdownOpen && (
             <div
-              className="absolute right-0 top-full mt-2 w-64 rounded-2xl z-50 py-1 overflow-hidden animate-fade-in"
-              style={{
-                background: '#101114',
-                border: '1px solid rgba(255,255,255,0.08)',
-                boxShadow: '0 20px 60px -10px rgba(0,0,0,0.9), 0 0 0 1px rgba(189,255,46,0.06)',
-              }}
+              role="menu"
+              className="absolute right-0 top-full mt-1.5 w-60 rounded-lg z-50 overflow-hidden animate-fade-in bg-surface-800 shadow-pop"
             >
-              {/* User info */}
-              <div className="px-4 py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                <div className="flex items-center gap-3 mb-2">
-                  <Avatar name={displayName} size={38} />
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-ink truncate">
-                      {userName || 'User'}
-                    </p>
-                    <p className="text-xs text-ink-muted truncate">{userEmail}</p>
-                  </div>
-                </div>
-                {!loading && (
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                      role === 'coach'
-                        ? 'bg-primary-400/15 text-primary-300 ring-1 ring-primary-400/30'
-                        : 'bg-accent-400/15 text-accent-300 ring-1 ring-accent-400/30'
-                    }`}
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
-                    {role === 'coach' ? 'Coach' : 'Athlete'}
-                  </span>
-                )}
+              <div className="px-3.5 py-3 border-b border-surface-border">
+                <p className="text-[13px] font-medium text-ink truncate">{userName || 'User'}</p>
+                <p className="text-xs text-ink-subtle truncate">{userEmail}</p>
+                {!loading && <p className="label mt-2">{role === 'coach' ? 'Coach' : role === 'admin' ? 'Admin' : 'Athlete'}</p>}
               </div>
 
-              {/* Actions */}
-              <div className="py-1 px-1">
+              <div className="p-1">
                 <Link
                   href="/dashboard/settings"
+                  role="menuitem"
                   onClick={() => setDropdownOpen(false)}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-ink-muted hover:text-ink hover:bg-surface-700 transition-all duration-150"
+                  className="w-full flex items-center gap-2.5 h-8 px-2.5 rounded-md text-[13px] text-ink-muted hover:text-ink hover:bg-surface-700 transition-colors"
                 >
-                  <Settings size={15} strokeWidth={1.8} />
+                  <Settings size={14} strokeWidth={1.7} />
                   Settings
                 </Link>
                 <button
+                  role="menuitem"
                   onClick={handleSignOut}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-red-400 hover:bg-red-500/10 transition-all duration-150"
+                  className="w-full flex items-center gap-2.5 h-8 px-2.5 rounded-md text-[13px] text-ink-muted hover:text-red-400 hover:bg-red-500/10 transition-colors"
                 >
-                  <LogOut size={15} strokeWidth={1.8} />
+                  <LogOut size={14} strokeWidth={1.7} />
                   Sign out
                 </button>
               </div>

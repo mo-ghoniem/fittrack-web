@@ -1,24 +1,21 @@
 'use client';
 
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Plus, Trash2, Loader2, ClipboardList, ChevronLeft, ChevronRight, ChevronUp, ChevronDown,
-  Users, X, Check, PlusCircle, Send, ArrowLeft, Calendar,
-  Edit2, MoreHorizontal, BarChart2, Copy,
+  Plus, Trash2, Loader2, ClipboardList, ChevronRight,
+  Users, X, Check, Send, ArrowLeft, Calendar,
+  BarChart2, Copy,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { CoachGuard } from '@/components/layout/CoachGuard';
 import { Badge } from '@/components/ui/Badge';
 import { templatesApi, coachingApi } from '@/lib/api';
+import { PlannerBoard, type PlannerAdapter } from '@/components/planner/PlannerBoard';
 
 /* ═══════════════════════════════════════════════════════════════
    DATE HELPERS
 ═══════════════════════════════════════════════════════════════ */
-const MONTHS = ['January','February','March','April','May','June',
-  'July','August','September','October','November','December'];
-const WEEKDAYS_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const WEEKDAYS_LONG  = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
 function toDateStr(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -29,17 +26,8 @@ function addDays(d: Date, n: number) {
 function diffDays(a: Date, b: Date) {
   return Math.round((a.getTime() - b.getTime()) / 86400000);
 }
-function startOfWeek(d: Date) {
-  const r = new Date(d); r.setDate(r.getDate() - r.getDay()); return r;
-}
-function isSameDay(a: Date, b: Date) {
-  return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
-}
 function formatDisplayDate(d: Date) {
   return d.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
-}
-function formatShortDate(d: Date) {
-  return d.toLocaleDateString('en-US', { month:'short', day:'numeric' });
 }
 
 // Day index relative to program start (1-based)
@@ -48,20 +36,6 @@ function dateToDayIndex(date: Date, programStart: Date) {
 }
 function dayIndexToDate(dayIndex: number, programStart: Date) {
   return addDays(programStart, dayIndex - 1);
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   EVENT COLORS (cycling palette like Google Calendar)
-═══════════════════════════════════════════════════════════════ */
-const EVENT_COLORS = [
-  'bg-blue-500',    'bg-emerald-500', 'bg-violet-500',
-  'bg-orange-500',  'bg-rose-500',    'bg-cyan-500',
-  'bg-amber-500',   'bg-indigo-500',
-];
-function eventColor(id: string) {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 0xffff;
-  return EVENT_COLORS[h % EVENT_COLORS.length];
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -452,9 +426,9 @@ function WorkoutDialog({
   });
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div className="bg-surface-800 rounded-lg border border-surface-border-strong shadow-pop w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-primary-600 uppercase tracking-wide">
@@ -529,8 +503,8 @@ function AssignModal({ template, onClose }: { template:any; onClose:()=>void }) 
   const toggle = (id:string) => setSelectedAthletes(p => p.includes(id) ? p.filter(x=>x!==id) : [...p,id]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
+    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+      <div className="bg-surface-800 rounded-lg border border-surface-border-strong shadow-pop w-full max-w-md">
         <div className="px-6 py-5 border-b border-slate-100">
           <h2 className="font-semibold text-slate-900 flex items-center gap-2">
             <Send size={16} className="text-primary-600"/> Assign "{template.name}"
@@ -584,329 +558,54 @@ function AssignModal({ template, onClose }: { template:any; onClose:()=>void }) 
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   CALENDAR — MONTH VIEW
-═══════════════════════════════════════════════════════════════ */
-function MonthView({
-  currentDate, programStart, workoutsByDate, today,
-  onClickDate, onClickWorkout,
-}: {
-  currentDate: Date; programStart: Date; workoutsByDate: Record<string,any[]>; today: string;
-  onClickDate:(d:Date)=>void; onClickWorkout:(w:any,d:Date)=>void;
-}) {
-  const year  = currentDate.getFullYear();
-  const month = currentDate.getMonth();
-  const firstDow = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month+1, 0).getDate();
-
-  const cells: (number|null)[] = [
-    ...Array(firstDow).fill(null),
-    ...Array.from({length:daysInMonth},(_,i)=>i+1),
-  ];
-  while (cells.length % 7 !== 0) cells.push(null);
-
-  return (
-    <div className="flex-1 flex flex-col">
-      {/* Weekday headers */}
-      <div className="grid grid-cols-7 border-b border-slate-200">
-        {WEEKDAYS_SHORT.map(d => (
-          <div key={d} className="py-2 text-center text-xs font-semibold text-slate-400 uppercase tracking-wide">
-            {d}
-          </div>
-        ))}
-      </div>
-
-      {/* Day cells */}
-      <div className="flex-1 grid grid-cols-7 auto-rows-fr" style={{gridAutoRows:'minmax(100px,1fr)'}}>
-        {cells.map((day, idx) => {
-          if (!day) return <div key={`e-${idx}`} className="border-r border-b border-slate-100 bg-slate-50/50"/>;
-          const date    = new Date(year, month, day);
-          const dateStr = toDateStr(date);
-          const isToday = dateStr === today;
-          const dayIdx  = dateToDayIndex(date, programStart);
-          const workouts= workoutsByDate[dateStr] ?? [];
-          const isPast  = dayIdx < 1;
-
-          return (
-            <div key={dateStr}
-              onClick={() => onClickDate(date)}
-              className={`border-r border-b border-slate-100 p-1.5 cursor-pointer group transition-colors
-                ${isPast ? 'bg-slate-50/60' : 'hover:bg-blue-50/40'}`}>
-              {/* Date number */}
-              <div className="flex items-center justify-between mb-1">
-                <span className={`w-7 h-7 flex items-center justify-center rounded-full text-sm font-medium
-                  ${isToday ? 'bg-primary-600 text-white' : isPast ? 'text-slate-300' : 'text-slate-700 group-hover:bg-primary-100 group-hover:text-primary-700'}`}>
-                  {day}
-                </span>
-                {dayIdx >= 1 && (
-                  <span className="text-[10px] text-slate-300 font-medium">Day {dayIdx}</span>
-                )}
-              </div>
-
-              {/* Workout chips */}
-              <div className="space-y-0.5">
-                {workouts.slice(0, 2).map((w:any) => (
-                  <button key={w.id}
-                    onClick={e => { e.stopPropagation(); onClickWorkout(w, date); }}
-                    className={`w-full text-left px-2 py-1 rounded text-white text-xs font-medium ${eventColor(w.id)} hover:opacity-90 transition-opacity`}>
-                    <p className="font-semibold truncate">{w.title}</p>
-                    {w.description && <p className="opacity-80 text-[10px] truncate">{w.description}</p>}
-                  </button>
-                ))}
-                {workouts.length > 2 && (
-                  <button onClick={e=>{e.stopPropagation();onClickWorkout(workouts[2],date);}}
-                    className="text-xs text-slate-400 hover:text-slate-600 pl-1">
-                    +{workouts.length-2} more
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   CALENDAR — WEEK VIEW
-═══════════════════════════════════════════════════════════════ */
-function WeekView({
-  currentDate, programStart, workoutsByDate, today,
-  onClickDate, onClickWorkout,
-}: {
-  currentDate: Date; programStart: Date; workoutsByDate: Record<string,any[]>; today: string;
-  onClickDate:(d:Date)=>void; onClickWorkout:(w:any,d:Date)=>void;
-}) {
-  const weekStart = startOfWeek(currentDate);
-  const days = Array.from({length:7}, (_,i) => addDays(weekStart, i));
-
-  return (
-    <div className="flex-1 flex flex-col">
-      {/* Day headers */}
-      <div className="grid grid-cols-7 border-b border-slate-200">
-        {days.map(d => {
-          const dateStr = toDateStr(d);
-          const isToday = dateStr === today;
-          const dayIdx  = dateToDayIndex(d, programStart);
-          return (
-            <div key={dateStr} className="py-3 text-center border-r border-slate-100 last:border-r-0">
-              <p className={`text-xs font-semibold uppercase tracking-wide ${isToday?'text-primary-600':'text-slate-400'}`}>
-                {WEEKDAYS_SHORT[d.getDay()]}
-              </p>
-              <div className={`w-9 h-9 mx-auto mt-1 rounded-full flex items-center justify-center text-sm font-bold
-                ${isToday ? 'bg-primary-600 text-white' : 'text-slate-700'}`}>
-                {d.getDate()}
-              </div>
-              {dayIdx >= 1 && (
-                <p className="text-[10px] text-slate-300 mt-0.5">Day {dayIdx}</p>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Workout cells */}
-      <div className="flex-1 grid grid-cols-7 min-h-0" style={{minHeight:400}}>
-        {days.map(d => {
-          const dateStr = toDateStr(d);
-          const dayIdx  = dateToDayIndex(d, programStart);
-          const workouts= workoutsByDate[dateStr] ?? [];
-          const isPast  = dayIdx < 1;
-
-          return (
-            <div key={dateStr}
-              className={`border-r border-b border-slate-100 flex flex-col group transition-colors
-                ${isPast ? 'bg-slate-50/60' : ''}`}>
-              {/* Action buttons row */}
-              {!isPast && (
-                <div className="flex items-center gap-1 px-2 pt-1.5 pb-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button
-                    title="Add workout"
-                    onClick={() => onClickDate(d)}
-                    className="flex items-center justify-center w-6 h-6 rounded border border-primary-200 text-primary-500 hover:bg-primary-600 hover:text-white hover:border-primary-600 transition-colors"
-                  >
-                    <Plus size={12}/>
-                  </button>
-                  {workouts.length > 0 && (
-                    <button
-                      title="Edit first workout"
-                      onClick={() => onClickWorkout(workouts[0], d)}
-                      className="flex items-center justify-center w-6 h-6 rounded border border-slate-200 text-slate-400 hover:bg-primary-600 hover:text-white hover:border-primary-600 transition-colors"
-                    >
-                      <Edit2 size={11}/>
-                    </button>
-                  )}
-                </div>
-              )}
-              {/* Workout cards */}
-              <div className="flex-1 p-2 pt-1 space-y-1.5 cursor-pointer" onClick={() => onClickDate(d)}>
-                {workouts.map((w:any) => (
-                  <button key={w.id}
-                    onClick={e=>{e.stopPropagation();onClickWorkout(w,d);}}
-                    className={`w-full text-left px-3 py-2 rounded-lg text-white text-xs font-medium ${eventColor(w.id)} hover:opacity-90 shadow-sm transition-opacity`}>
-                    <p className="font-semibold truncate">{w.title}</p>
-                    {w.description && <p className="opacity-80 text-[11px] mt-0.5 truncate">{w.description}</p>}
-                    {w.blocks?.length>0 && (
-                      <p className="opacity-70 text-[11px] mt-0.5">{w.blocks.length} block{w.blocks.length!==1?'s':''}</p>
-                    )}
-                  </button>
-                ))}
-                {workouts.length===0 && !isPast && (
-                  <div className="flex items-center justify-center h-16 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <div className="flex items-center gap-1 text-xs text-primary-400 font-medium">
-                      <Plus size={13}/> Add
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   CALENDAR — DAY VIEW
-═══════════════════════════════════════════════════════════════ */
-function DayView({
-  currentDate, programStart, workoutsByDate,
-  onClickDate, onClickWorkout,
-}: {
-  currentDate: Date; programStart: Date; workoutsByDate: Record<string,any[]>;
-  onClickDate:(d:Date)=>void; onClickWorkout:(w:any,d:Date)=>void;
-}) {
-  const dateStr = toDateStr(currentDate);
-  const dayIdx  = dateToDayIndex(currentDate, programStart);
-  const workouts= workoutsByDate[dateStr] ?? [];
-
-  return (
-    <div className="flex-1 p-6">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">{formatDisplayDate(currentDate)}</h2>
-          {dayIdx >= 1 && <p className="text-sm text-slate-500 mt-0.5">Program day {dayIdx}</p>}
-        </div>
-        <button onClick={()=>onClickDate(currentDate)}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors">
-          <Plus size={15}/> Add workout
-        </button>
-      </div>
-
-      {workouts.length === 0 ? (
-        <div className="border-2 border-dashed border-slate-200 rounded-2xl py-20 flex flex-col items-center gap-3 cursor-pointer hover:border-primary-300 hover:bg-primary-50/30 transition-colors"
-          onClick={()=>onClickDate(currentDate)}>
-          <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center">
-            <Plus size={22} className="text-slate-300"/>
-          </div>
-          <p className="text-slate-400 font-medium">No workout scheduled</p>
-          <p className="text-sm text-slate-300">Click to add one</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {workouts.map((w:any) => (
-            <div key={w.id}
-              onClick={()=>onClickWorkout(w, currentDate)}
-              className={`rounded-2xl p-5 cursor-pointer hover:opacity-95 transition-opacity ${eventColor(w.id)}`}>
-              <p className="text-lg font-bold text-white">{w.title}</p>
-              {w.description && <p className="text-white/80 text-sm mt-1">{w.description}</p>}
-              {w.blocks?.length>0 && (
-                <div className="mt-3 space-y-2">
-                  {w.blocks.map((b:any,i:number) => (
-                    <div key={i} className="bg-white/20 rounded-xl px-4 py-2">
-                      <p className="text-white font-semibold text-sm">{b.name}</p>
-                      {b.description && <p className="text-white/70 text-xs mt-0.5">{b.description}</p>}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════
    TEMPLATE EDITOR  (calendar view for a single template)
 ═══════════════════════════════════════════════════════════════ */
-type CalView = 'month' | 'week' | 'day';
-
 function TemplateEditor({ template, onBack }: { template:any; onBack:()=>void }) {
   const qc = useQueryClient();
-  const today    = toDateStr(new Date());
 
-  // Program start = day 1 reference
+  // Program start = day 1 reference (template days are stored as day_index, shown on real dates)
+  // Default: Monday of this week, so Day 1 starts a clean Mon–Sun grid.
   const [programStart, setProgramStart] = useState(() => {
-    const d = new Date(); d.setHours(0,0,0,0); return d;
+    const d = new Date(); d.setHours(0,0,0,0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d;
   });
+  const [showAssign, setShowAssign] = useState(false);
 
-  // Calendar navigation
-  const [view, setView]               = useState<CalView>('week');
-  const [currentDate, setCurrentDate] = useState(() => { const d=new Date(); d.setHours(0,0,0,0); return d; });
-
-  // Dialog state
-  const [dialogDate,     setDialogDate]     = useState<Date|null>(null);
-  const [editingWorkout, setEditingWorkout] = useState<any>(null);
-  const [showAssign,     setShowAssign]     = useState(false);
-
-  // Fetch full template with workouts
-  const { data: fullData, isLoading } = useQuery({
+  // Full template — only used for the header (day count) and the assign dialog
+  const { data: fullData } = useQuery({
     queryKey: ['template', template.id],
     queryFn: () => templatesApi.getById(template.id),
   });
-  const workouts: any[] = fullData?.data?.template_workouts ?? [];
-
-  // Build date → workouts map based on programStart + day_index
-  const workoutsByDate = useMemo(() => {
-    const map: Record<string, any[]> = {};
-    for (const w of workouts) {
-      const d = dayIndexToDate(w.day_index, programStart);
-      if (d.getFullYear() < 2000) continue; // skip invalid
-      const key = toDateStr(d);
-      if (!map[key]) map[key] = [];
-      map[key].push(w);
-    }
-    return map;
-  }, [workouts, programStart]);
-
-  // Nav label
-  const navLabel = useMemo(() => {
-    if (view === 'month') return `${MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
-    if (view === 'week')  {
-      const ws = startOfWeek(currentDate);
-      const we = addDays(ws, 6);
-      if (ws.getMonth() === we.getMonth())
-        return `${MONTHS[ws.getMonth()]} ${ws.getDate()}–${we.getDate()}, ${ws.getFullYear()}`;
-      return `${formatShortDate(ws)} – ${formatShortDate(we)}, ${ws.getFullYear()}`;
-    }
-    return formatDisplayDate(currentDate);
-  }, [view, currentDate]);
-
-  const navigatePrev = () => {
-    if (view==='month') { const d=new Date(currentDate); d.setMonth(d.getMonth()-1); setCurrentDate(d); }
-    if (view==='week')  { setCurrentDate(addDays(currentDate,-7)); }
-    if (view==='day')   { setCurrentDate(addDays(currentDate,-1)); }
-  };
-  const navigateNext = () => {
-    if (view==='month') { const d=new Date(currentDate); d.setMonth(d.getMonth()+1); setCurrentDate(d); }
-    if (view==='week')  { setCurrentDate(addDays(currentDate,7)); }
-    if (view==='day')   { setCurrentDate(addDays(currentDate,1)); }
-  };
-  const navigateToday = () => { const d=new Date(); d.setHours(0,0,0,0); setCurrentDate(d); };
-
-  const handleClickDate = (d:Date) => {
-    setEditingWorkout(null);
-    setDialogDate(d);
-  };
-  const handleClickWorkout = (w:any, d:Date) => {
-    setEditingWorkout(w);
-    setDialogDate(d);
-  };
-
+  const dayCount: number = fullData?.data?.template_workouts?.length ?? 0;
   const fullTemplate = fullData?.data ?? template;
+
+  const startStr = toDateStr(programStart);
+  const toDay  = (date: string) => dateToDayIndex(new Date(date + 'T00:00:00'), programStart);
+  const toDate = (dayIndex: number) => toDateStr(dayIndexToDate(dayIndex, programStart));
+
+  // Same board as the Planner, but reading/writing this template's days
+  const adapter = useMemo<PlannerAdapter>(() => ({
+    key: ['template-board', template.id, startStr],
+    rangeless: true,
+    load: async () => {
+      const res = await templatesApi.getById(template.id);
+      return (res?.data?.template_workouts ?? []).map((w: any) => ({
+        ...w, scheduled_date: toDate(w.day_index), position: w.position ?? 0,
+      }));
+    },
+    create: (date, dto) => templatesApi.addWorkout(template.id, { dayIndex: toDay(date), ...dto }),
+    bulk: (items) =>
+      templatesApi.addWorkoutsBulk(template.id, items.map((i) => ({
+        dayIndex: toDay(i.date),
+        title: i.title,
+        description: i.description ?? undefined,
+        blocks: i.blocks ?? [],
+      }))),
+    update: (id, { date, ...rest }) =>
+      templatesApi.updateWorkout(template.id, id, { ...(date ? { dayIndex: toDay(date) } : {}), ...rest }),
+    remove: (id) => templatesApi.removeWorkout(template.id, id),
+  }), [template.id, startStr]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="flex flex-col min-h-full">
@@ -921,7 +620,7 @@ function TemplateEditor({ template, onBack }: { template:any; onBack:()=>void })
 
         <div className="flex items-center gap-2">
           <Badge variant="default">
-            {workouts.length} day{workouts.length!==1?'s':''}
+            {dayCount} workout{dayCount!==1?'s':''}
           </Badge>
           <button onClick={()=>setShowAssign(true)}
             className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary-700 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100 transition-colors">
@@ -930,87 +629,42 @@ function TemplateEditor({ template, onBack }: { template:any; onBack:()=>void })
         </div>
       </div>
 
-      {/* Calendar toolbar */}
-      <div className="bg-white border-b border-slate-200 px-6 py-2 flex items-center gap-3 flex-wrap">
+      <div className="flex-1 p-6 space-y-4 overflow-x-auto">
         {/* Program start date */}
         <div className="flex items-center gap-2 text-sm">
           <Calendar size={14} className="text-slate-400"/>
           <span className="text-slate-500 font-medium">Day 1:</span>
-          <input type="date" value={toDateStr(programStart)}
+          <input type="date" value={startStr}
             onChange={e => {
               const d = new Date(e.target.value+'T00:00:00');
-              if (!isNaN(d.getTime())) { setProgramStart(d); setCurrentDate(d); }
+              if (!isNaN(d.getTime())) setProgramStart(d);
             }}
             className="text-sm font-semibold text-slate-800 border-0 bg-transparent focus:outline-none cursor-pointer"/>
+          <span className="text-xs text-slate-400">Changes are saved to the template as you plan; the start date only moves the calendar.</span>
         </div>
 
-        <div className="flex-1"/>
-
-        {/* Today button */}
-        <button onClick={navigateToday}
-          className="px-3 py-1.5 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors">
-          Today
-        </button>
-
-        {/* Prev / Next */}
-        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <button onClick={navigatePrev} className="px-2.5 py-1.5 text-slate-500 hover:bg-slate-50 transition-colors">
-            <ChevronLeft size={16}/>
-          </button>
-          <span className="px-3 text-sm font-semibold text-slate-800 min-w-[160px] text-center">{navLabel}</span>
-          <button onClick={navigateNext} className="px-2.5 py-1.5 text-slate-500 hover:bg-slate-50 transition-colors">
-            <ChevronRight size={16}/>
-          </button>
-        </div>
-
-        {/* View switcher */}
-        <div className="flex bg-slate-100 rounded-lg p-1 gap-0.5">
-          {([
-            { key: 'month', label: 'Month' },
-            { key: 'week',  label: 'Week'  },
-            { key: 'day',   label: 'Day'   },
-          ] as { key: CalView; label: string }[]).map(({ key, label }) => (
-            <button key={key} onClick={() => setView(key)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${view === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <PlannerBoard
+          key={startStr}
+          adapter={adapter}
+          minDate={startStr}
+          initialDate={programStart}
+          resetKey={template.id}
+          dayCaption={(date) => `Day ${toDay(date)}`}
+          onChanged={() => {
+            qc.invalidateQueries({ queryKey: ['template', template.id] });
+            qc.invalidateQueries({ queryKey: ['templates'] });
+          }}
+          renderEditor={({ date, workout, onSaved }) => (
+            <WorkoutDialog
+              date={new Date(date + 'T00:00:00')}
+              dayIndex={toDay(date)}
+              existingWorkout={workout}
+              templateId={template.id}
+              onClose={onSaved}
+            />
+          )}
+        />
       </div>
-
-      {/* Calendar body */}
-      <div className="flex-1 bg-white flex flex-col overflow-hidden min-h-0" style={{minHeight:500}}>
-        {isLoading ? (
-          <div className="flex-1 flex items-center justify-center">
-            <Loader2 size={28} className="animate-spin text-primary-500"/>
-          </div>
-        ) : view === 'month' ? (
-          <MonthView
-            currentDate={currentDate} programStart={programStart}
-            workoutsByDate={workoutsByDate} today={today}
-            onClickDate={handleClickDate} onClickWorkout={handleClickWorkout}/>
-        ) : view === 'week' ? (
-          <WeekView
-            currentDate={currentDate} programStart={programStart}
-            workoutsByDate={workoutsByDate} today={today}
-            onClickDate={handleClickDate} onClickWorkout={handleClickWorkout}/>
-        ) : (
-          <DayView
-            currentDate={currentDate} programStart={programStart}
-            workoutsByDate={workoutsByDate}
-            onClickDate={handleClickDate} onClickWorkout={handleClickWorkout}/>
-        )}
-      </div>
-
-      {/* Workout dialog */}
-      {dialogDate && (
-        <WorkoutDialog
-          date={dialogDate}
-          dayIndex={dateToDayIndex(dialogDate, programStart)}
-          existingWorkout={editingWorkout ?? undefined}
-          templateId={template.id}
-          onClose={()=>{ setDialogDate(null); setEditingWorkout(null); }}/>
-      )}
 
       {/* Assign modal */}
       {showAssign && (
@@ -1095,14 +749,13 @@ function TemplatesList({ onSelect }: { onSelect:(t:any)=>void }) {
               const workoutCount = t.template_workouts?.length ?? 0;
               return (
                 <div key={t.id}
-                  className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-primary-200 transition-all cursor-pointer group"
+                  className="relative bg-surface-800 rounded-lg border border-surface-border hover:border-ink-dim hover:bg-surface-700 transition-colors cursor-pointer group"
                   onClick={()=>onSelect(t)}>
-                  <div className="p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center shrink-0">
-                        <ClipboardList size={20} className="text-primary-600"/>
-                      </div>
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="p-5 flex flex-col items-center text-center">
+                    <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center shrink-0">
+                      <ClipboardList size={20} className="text-primary-600"/>
+                    </div>
+                    <div className="absolute top-3 right-3 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <button
                           onClick={e=>{e.stopPropagation();duplicateMutation.mutate(t.id);}}
                           title="Duplicate template"
@@ -1115,17 +768,16 @@ function TemplatesList({ onSelect }: { onSelect:(t:any)=>void }) {
                           className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
                           <Trash2 size={14}/>
                         </button>
-                      </div>
                     </div>
-                    <h3 className="font-bold text-slate-900 mt-3 text-base">{t.name}</h3>
+                    <h3 className="font-bold text-slate-900 mt-3 text-base w-full truncate" title={t.name}>{t.name}</h3>
                     {t.description && (
                       <p className="text-sm text-slate-400 mt-1 line-clamp-2">{t.description}</p>
                     )}
-                    <div className="flex items-center gap-3 mt-4">
+                    <div className="flex flex-col items-center gap-2 mt-4">
                       <Badge variant="default">
                         {workoutCount} day{workoutCount!==1?'s':''}
                       </Badge>
-                      <span className="text-xs text-primary-600 font-semibold opacity-0 group-hover:opacity-100 transition-opacity ml-auto flex items-center gap-1">
+                      <span className="text-xs text-primary-600 font-semibold opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
                         Open in calendar <ChevronRight size={13}/>
                       </span>
                     </div>
@@ -1139,8 +791,8 @@ function TemplatesList({ onSelect }: { onSelect:(t:any)=>void }) {
 
       {/* Create modal */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="bg-surface-800 rounded-lg border border-surface-border-strong shadow-pop w-full max-w-md">
             <div className="px-6 py-5 border-b border-slate-100">
               <h2 className="font-semibold text-slate-900">New Template</h2>
               <p className="text-sm text-slate-500 mt-0.5">Give your program a name. You'll add workout days in the calendar.</p>
